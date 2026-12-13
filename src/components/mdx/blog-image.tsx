@@ -17,16 +17,14 @@ export const BlogImage = ({
 }: BlogImageProps) => {
   return (
     <figure className="my-8">
-      <div className="overflow-hidden rounded-lg border border-line-subtle bg-surface">
-        <Image
-          src={src}
-          alt={alt}
-          width={Number(width)}
-          height={Number(height)}
-          sizes="(max-width: 768px) 100vw, 768px"
-          className="h-auto w-full"
-        />
-      </div>
+      <Image
+        src={src}
+        alt={alt}
+        width={Number(width)}
+        height={Number(height)}
+        sizes="(max-width: 768px) 100vw, 768px"
+        className="h-auto w-full rounded-lg"
+      />
       {caption && (
         <figcaption className="mt-2.5 text-center font-mono text-xs text-faint">
           {caption}

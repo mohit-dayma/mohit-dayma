@@ -148,7 +148,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </p>
 
         {post.coverImage && (
-          <div className="mt-10 overflow-hidden rounded-lg border border-line-subtle">
+          <div className="mt-10 overflow-hidden rounded-lg">
             <Image
               src={post.coverImage}
               alt={post.coverAlt ?? ''}

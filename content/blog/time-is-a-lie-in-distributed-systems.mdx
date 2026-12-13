@@ -49,8 +49,8 @@ In Go 1.9, the Go team realized developers would always pick the wrong one. So t
 <BlogImage
   src="/images/blog/time-is-a-lie/01-single-server-clock-and-go.png"
   alt="Diagram showing how NTP backward clock steps cause negative elapsed time, and how Go 1.9 packs both a wall clock and a monotonic stopwatch inside time.Time"
-  width="3312"
-  height="2180"
+  width="3104"
+  height="1972"
 />
 
 ---
@@ -77,8 +77,8 @@ What if the network was jammed on the way back, so it actually took 2ms there an
 <BlogImage
   src="/images/blog/time-is-a-lie/02-two-servers-zero-truth.png"
   alt="Diagram illustrating how clock skew causes Last Write Wins to silently drop newer writes and why asymmetric network latency limits NTP accuracy"
-  width="3312"
-  height="2592"
+  width="3104"
+  height="2384"
 />
 
 ---
@@ -100,8 +100,8 @@ Now every effect is guaranteed to have a bigger number than its cause, even if t
 <BlogImage
   src="/images/blog/time-is-a-lie/03-lamport-clocks.png"
   alt="Diagram of Lamport logical clock rules showing counters incrementing across local work, sent messages, and received messages"
-  width="3312"
-  height="2968"
+  width="3104"
+  height="2756"
 />
 
 **The catch:** One number can't tell if two things happened _independently at the same time_ (a conflict). If Server A is at `2` and Server B is at `5`, maybe B happened after A, or maybe they never talked and B was just busier.
@@ -122,15 +122,15 @@ _(Fun side effect: if you deleted an item while things were split, the merge cou
 <BlogImage
   src="/images/blog/time-is-a-lie/04-vector-clocks-amazon-cart.png"
   alt="Diagram showing how vector clocks detect concurrent edits to an Amazon Dynamo shopping cart across split replicas and merge them"
-  width="3312"
-  height="3832"
+  width="3104"
+  height="3624"
 />
 
 <BlogImage
   src="/images/blog/time-is-a-lie/05-amazon-n-servers-replicas.png"
   alt="Diagram explaining why vector clocks only track the small set of replicas storing a specific key rather than every server in Amazon's fleet"
-  width="3312"
-  height="3692"
+  width="3104"
+  height="3484"
 />
 
 ---
@@ -156,8 +156,8 @@ Your `$0` row stamped `16:59:00.200` **looks like it's from the future**, so Tok
 <BlogImage
   src="/images/blog/time-is-a-lie/06-why-utc-still-breaks.png"
   alt="Diagram showing why two UTC servers in New York and Tokyo still disagree due to local quartz drift, causing Tokyo to hide a committed payment stamped in the future"
-  width="3312"
-  height="3408"
+  width="3104"
+  height="3196"
 />
 
 ---
@@ -188,15 +188,15 @@ The punchline: **better clocks = smaller error bar = shorter sleep = faster glob
 <BlogImage
   src="/images/blog/time-is-a-lie/07-google-spanner-truetime.png"
   alt="Diagram of Google Spanner's TrueTime architecture combining GPS receivers, atomic clocks, uncertainty intervals, and commit wait"
-  width="3312"
-  height="3688"
+  width="3104"
+  height="3480"
 />
 
 <BlogImage
   src="/images/blog/time-is-a-lie/08-truetime-sawtooth.png"
   alt="Sawtooth graph showing how TrueTime uncertainty grows between 30-second syncs as local quartz clocks drift and drops back down after syncing with Time Masters"
-  width="3312"
-  height="3004"
+  width="3104"
+  height="2796"
 />
 
 ---
@@ -215,8 +215,8 @@ _(Bonus safety rule: if a CockroachDB server's clock ever drifts past its safety
 <BlogImage
   src="/images/blog/time-is-a-lie/09-cockroachdb-hlc.png"
   alt="Diagram comparing CockroachDB's Hybrid Logical Clocks and read-restart uncertainty window against Google Spanner's commit wait"
-  width="3312"
-  height="3660"
+  width="3104"
+  height="3448"
 />
 
 ---
@@ -237,8 +237,8 @@ Why did that work? Because **one single Primary server** handles all your writes
 <BlogImage
   src="/images/blog/time-is-a-lie/10-postgres-4-traps-cheat-sheet.png"
   alt="Cheat sheet of four everyday time traps in web applications and Postgres, along with the safe fix for each"
-  width="3312"
-  height="3756"
+  width="3104"
+  height="3544"
 />
 
 That last one is brutal, and it happens even if your clocks are 100% perfect.
@@ -261,8 +261,8 @@ If 0 rows updated, someone else beat you while you were paused.
 <BlogImage
   src="/images/blog/time-is-a-lie/11-zombie-server-fencing-tokens.png"
   alt="Timeline showing a paused worker waking up after its Redis lock expires and how monotonically increasing fencing tokens prevent it from corrupting storage"
-  width="3312"
-  height="3916"
+  width="3104"
+  height="3704"
 />
 
 ---
@@ -296,8 +296,8 @@ With one tiny nightmare left: Earth has weirdly been spinning slightly _faster_ 
 <BlogImage
   src="/images/blog/time-is-a-lie/12-leap-seconds-smearing.png"
   alt="Diagram comparing the backward 1-second jump of standard leap seconds against Google's 24-hour leap smearing technique"
-  width="3312"
-  height="3656"
+  width="3104"
+  height="3448"
 />
 
 ---
