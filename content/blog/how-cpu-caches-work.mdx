@@ -22,7 +22,7 @@ Ulrich Drepper's paper _What Every Programmer Should Know About Memory_ explains
 
 The paper was published in 2007. Its concepts still apply, but its hardware examples are dated. Where something has changed, this series says so.
 
-This part summarizes sections 1 and 2 of the paper and covers sections 3.1 to 3.3.1, 3.3.3, and 3.3.5. The paper's DRAM generation details (sections 2.2.3 and 2.2.4) are left out because they describe 2007 hardware. The measurements in section 3.3.2 are in Part 2, and multi-processor support (section 3.3.4) is in Part 5.
+This part summarizes sections 1 and 2 of the paper and covers sections 3.1 to 3.3.1, 3.3.3, and 3.3.5. The paper's survey of DRAM generations (section 2.2.4) is left out because it describes 2007 hardware. The measurements in section 3.3.2 are in Part 2, and multi-processor support (section 3.3.4) is in Part 5.
 
 ## The processor waits for memory
 
@@ -43,7 +43,7 @@ Computers use two kinds of random-access memory, and they differ in how a single
 - **Static RAM (SRAM)** stores a bit in a circuit of six transistors. The circuit holds its value for as long as it has power, and its value is readable almost immediately. SRAM is fast, but each bit takes a lot of chip area and constant power.
 - **Dynamic RAM (DRAM)** stores a bit as charge in a capacitor, guarded by one transistor. A DRAM cell is many times smaller than an SRAM cell, and the regular layout packs densely on a chip.
 
-DRAM's small size has four costs:
+DRAM's simple design has four costs:
 
 - **Leakage.** The capacitor loses its charge quickly, so every cell must be refreshed, typically every 64 ms. While a refresh runs, that memory cannot be accessed.
 - **Destructive reads.** Reading a cell drains its capacitor. The chip must write the value back after every read.
@@ -89,7 +89,7 @@ The memory bus also runs much slower than the CPU core. In the paper's example, 
 
 The paper describes a common 2007 layout. All CPUs connect over a shared front-side bus (FSB) to a chip called the Northbridge, which contains the memory controller. A second chip, the Southbridge, connects devices such as disks, USB, and PCI Express cards.
 
-In that layout, every memory access from every CPU passes through the Northbridge. Devices also write to memory directly through direct memory access (DMA), which saves CPU time but competes with the CPUs for the same bandwidth.
+In that layout, every memory access from every CPU passes through the Northbridge. Devices also read and write memory directly through direct memory access (DMA), which saves CPU time but competes with the CPUs for the same bandwidth.
 
 The paper also describes an alternative that was spreading at the time: a memory controller built into each CPU, with memory attached to each processor. Bandwidth then grows with the number of processors. The cost is that memory attached to another processor takes longer to reach. This is called non-uniform memory access (NUMA). The paper expected every multi-processor machine to use NUMA from late 2008 on. Part 5 covers it.
 
@@ -139,7 +139,7 @@ A level can be **inclusive** or **exclusive**. In an inclusive design, every lin
 
 A cache does not store single bytes or words. It stores **cache lines**: blocks of consecutive bytes, 64 bytes on most current processors. There are three reasons:
 
-- Each cached entry needs a tag that records which memory it holds. A tag for every 4-byte word would cost as much space as the data.
+- Each cached entry needs a tag that records which memory it holds. A tag for every 4-byte word could take as much space as the data itself.
 - Spatial locality means neighbouring bytes are likely to be used soon anyway.
 - DRAM delivers a burst of consecutive words cheaply, as the previous section showed.
 
@@ -182,8 +182,8 @@ The simulator below runs three short loops through a 128-byte cache. The capacit
 Try these combinations:
 
 - **Sequential scan, any associativity:** 4 misses and 12 hits. Each miss loads 16 bytes, which serves the next three ints for free. That is spatial locality.
-- **Reuse:** 2 misses, then hits for the rest of the passes. That is temporal locality.
-- **Conflicting arrays, direct-mapped:** `a`, `b`, and `c` are 128 bytes apart, which is exactly the cache size, so all three map to set 0. Every access misses, and the dirty lines of `a` are written back over and over.
+- **Reuse:** 2 misses in the first pass, then 22 hits. The second and third passes hit every time. That is temporal locality.
+- **Conflicting arrays, direct-mapped:** `a`, `b`, and `c` are 128 bytes apart, which is exactly the cache size, so all three map to set 0. Every access misses, and each dirty `a` line is written back when the next `b` evicts it.
 - **Conflicting arrays, 2-way:** still every access misses. Three lines compete for two ways, and LRU always evicts the line that is needed next.
 - **Conflicting arrays, 4-way:** 3 misses, then hits. All three lines fit in one set.
 
@@ -191,7 +191,7 @@ Try these combinations:
 
 The paper measured L2 misses for a gcc compilation while varying the cache size, line size, and associativity in a simulator. Its findings:
 
-- Going from direct-mapped to 2-way cut misses by almost 44% for an 8 MB cache.
+- Going from direct-mapped to 2-way cut misses by about 43% for an 8 MB cache with 32-byte lines.
 - Each further doubling of associativity helped less. Above 8 ways, the gains for a single-threaded program were small.
 - The claim that adding associativity has the same effect as doubling the cache size holds only in some cases.
 - Larger lines (64 bytes instead of 32) reduced misses at every size.
@@ -234,7 +234,7 @@ In 2007, the paper's answer was:
 
 The replacement policy is also mostly invisible to programs. The paper notes that true LRU becomes expensive to track as associativity grows, and that other strategies might be adopted.
 
-A programmer cannot control which physical addresses a program gets, so cannot control which sets its lines use. The paper gives two pieces of advice that help the operating system spread lines across sets:
+A program cannot choose its physical addresses, so it cannot choose which sets its lines use. The paper gives two pieces of advice that help the operating system spread lines across sets:
 
 - Use each memory page completely, instead of touching only a small part of many pages.
 - Use larger pages where they make sense. Part 4 covers this.
