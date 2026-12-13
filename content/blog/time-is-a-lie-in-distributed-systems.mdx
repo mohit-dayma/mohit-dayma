@@ -1,0 +1,303 @@
+---
+title: 'Time Is a Lie in Distributed Systems (And How Big Tech Cheats Physics)'
+excerpt: "Why two servers can never agree on 'now' — from drifting quartz crystals and Lamport clocks to Google Spanner's atomic clocks, fencing tokens, and leap smearing."
+publishedAt: 2026-12-13
+readTime: 10 min read
+coverImage: /images/blog/time-is-a-lie/cover.png
+coverAlt: Clock reality diagram showing New York and Tokyo servers drifting apart, an NTP backward clock jump, and TrueTime commit wait
+tags:
+  - Distributed Systems
+  - Databases
+  - System Design
+---
+
+I was bored and fell down a software engineering rabbit hole: **how computers keep time.**
+
+It turns out time is one of the biggest lies in computing. Every time engineers think, _"Okay, we fixed it,"_ physics finds a new way to break it.
+
+Here is the whole story in plain English, from a hot crystal inside your laptop to Google putting literal atomic clocks inside data centers.
+
+---
+
+## 1. Your Server's Clock Can Literally Run Backwards
+
+Inside your laptop, and inside every cloud server, is a tiny quartz crystal vibrating to keep time.
+
+The problem? **Quartz hates heat.** When a server gets busy and warms up, its clock physically ticks at a slightly different speed. Over a day, it drifts by a few seconds.
+
+To fix this, servers periodically ask a time server over the internet (using NTP): _"Hey, what time is it really?"_
+
+If your server was running 200ms fast, the operating system can just **yank the clock backwards by 200ms**.
+
+That one quirk breaks completely innocent code:
+
+```python
+start = now()
+do_work()
+elapsed = now() - start   # negative number!
+```
+
+On New Year's Eve 2016, a 1-second clock adjustment caused servers to step backwards. At [Cloudflare](https://www.cloudflare.com/), a piece of [Go](https://go.dev/) code subtracted two timestamps, got a negative number, passed it into a function that crashes on values `<= 0`, and took down DNS lookups globally.
+
+**Go's sneaky fix:**
+Most languages give you two clocks: a **wall clock** (knows the date, can jump backwards) and a **monotonic clock** (a stopwatch since boot that _never_ goes backwards).
+
+In Go 1.9, the Go team realized developers would always pick the wrong one. So they quietly stuffed **both** clocks inside `time.Now()`. Print it, and it shows the wall clock. Subtract two times, and it secretly uses the stopwatch. Every existing Go app got protected overnight without changing a line of code.
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/01-single-server-clock-and-go.png"
+  alt="Diagram showing how NTP backward clock steps cause negative elapsed time, and how Go 1.9 packs both a wall clock and a monotonic stopwatch inside time.Time"
+  width="3312"
+  height="2180"
+/>
+
+---
+
+## 2. Two Servers, Zero Truth
+
+A stopwatch only works on **one** machine. You can't compare Server A's stopwatch ("running for 42 days") with Server B's ("running for 3 hours").
+
+The second you have two servers, you're forced back to wall clocks. And wall clocks on two different servers are **never** perfectly in sync.
+
+Watch how that silently deletes user data in a "Last Write Wins" database:
+
+- You change your username to `"Alice"`. It hits Server A (clock is 200ms fast), so it gets stamped `12:00:01.200`.
+- 100ms later, you fix a typo and change it to `"Alicia"`. It hits Server B (clock is 100ms slow), so it gets stamped `12:00:01.000`.
+- The servers sync up and compare timestamps: `12:00:01.200 > 12:00:01.000`.
+- Your **newer** edit (`"Alicia"`) gets silently thrown in the trash. No error. Just gone.
+
+_"Why not just sync their clocks over the network every second?"_
+
+Try it in your head: Server A asks a time server for the time and gets a reply 40ms later. To account for travel time, it assumes 20ms there and 20ms back.
+
+What if the network was jammed on the way back, so it actually took 2ms there and 38ms back? **There is no way to know.** Network sync always has a built-in fog of uncertainty.
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/02-two-servers-zero-truth.png"
+  alt="Diagram illustrating how clock skew causes Last Write Wins to silently drop newer writes and why asymmetric network latency limits NTP accuracy"
+  width="3312"
+  height="2592"
+/>
+
+---
+
+## 3. Throwing Away Time Completely (Lamport & Vector Clocks)
+
+In 1978, computer scientist [Leslie Lamport](https://en.wikipedia.org/wiki/Leslie_Lamport) was reading Einstein's relativity and had a breakthrough: most software doesn't actually care whether something happened at `12:00:01.203`. It only cares about **cause and effect**.
+
+Did Event B happen _after knowing about_ Event A?
+
+So Lamport threw physical clocks in the trash and replaced them with **one dumb integer counter** per server:
+
+1. Do local work → `counter += 1`
+2. Send a message → `counter += 1` and attach your number
+3. Receive a message with number `T` → set `counter = max(my_counter, T) + 1`
+
+Now every effect is guaranteed to have a bigger number than its cause, even if the servers' real clocks are off by 10 years.
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/03-lamport-clocks.png"
+  alt="Diagram of Lamport logical clock rules showing counters incrementing across local work, sent messages, and received messages"
+  width="3312"
+  height="2968"
+/>
+
+**The catch:** One number can't tell if two things happened _independently at the same time_ (a conflict). If Server A is at `2` and Server B is at `5`, maybe B happened after A, or maybe they never talked and B was just busier.
+
+**The fix ([Vector Clocks](https://en.wikipedia.org/wiki/Vector_clock)):** Instead of 1 number, keep a tiny **scoreboard** with one slot per server holding your data.
+
+This is how **Amazon's famous Dynamo database** handled shopping carts:
+
+- Out of thousands of servers, your cart lives on ~3 replicas (say Server A, B, and C).
+- A brief network hiccup splits Server A and Server B. Because Amazon never wants to show an error when you try to buy something, both servers keep accepting edits.
+- Your phone adds `Eggs` on Server A → scoreboard `{A: 2}`.
+- Your laptop adds `Bread` on Server B → scoreboard `{A: 1, B: 1}`.
+- When A and B reconnect, they compare scoreboards. Neither one is strictly bigger in every slot: **conflict caught!**
+- Instead of silently dropping `Eggs` or `Bread`, Dynamo merges both into `[Milk, Eggs, Bread]`.
+
+_(Fun side effect: if you deleted an item while things were split, the merge could bring it back from the dead. Amazon's rule: an occasional zombie item in your cart is way better than losing a customer's purchase.)_
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/04-vector-clocks-amazon-cart.png"
+  alt="Diagram showing how vector clocks detect concurrent edits to an Amazon Dynamo shopping cart across split replicas and merge them"
+  width="3312"
+  height="3832"
+/>
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/05-amazon-n-servers-replicas.png"
+  alt="Diagram explaining why vector clocks only track the small set of replicas storing a specific key rather than every server in Amazon's fleet"
+  width="3312"
+  height="3692"
+/>
+
+---
+
+## 4. Why "UTC" Doesn't Save You
+
+[Logical clocks](https://en.wikipedia.org/wiki/Logical_clock) are brilliant, until real humans get involved.
+
+Imagine you pay off a $500 debt in **New York**. Then you pick up the phone, call your friend in **Tokyo**, and say: _"Just paid it, refresh the page!"_
+
+Logical clocks can't help here because **your phone call didn't travel through the database network.** The two servers have no idea the Tokyo refresh happened after the New York payment.
+
+_"Wait, don't both servers just use UTC?"_
+
+**Yes, they do!** Time zones aren't the problem. The problem is that UTC is a standard, not a magic wire plugged into every server. Even two servers sitting side-by-side in the same room have slightly different local guesses of UTC because each motherboard has its own drifting quartz crystal.
+
+So at the exact same real-world moment, New York's UTC clock might be 100ms fast (`16:59:00.200`) while Tokyo's is 50ms slow (`16:59:00.050`).
+
+Even if Tokyo **already has your `$0` payment row sitting on disk**, when your friend refreshes, Tokyo asks its slow clock what time it is (`16:59:00.100`) and looks for the latest row `<= 16:59:00.100`.
+
+Your `$0` row stamped `16:59:00.200` **looks like it's from the future**, so Tokyo ignores it and still shows `$500`!
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/06-why-utc-still-breaks.png"
+  alt="Diagram showing why two UTC servers in New York and Tokyo still disagree due to local quartz drift, causing Tokyo to hide a committed payment stamped in the future"
+  width="3312"
+  height="3408"
+/>
+
+---
+
+## 5. Google's Billion-Dollar Cheat Code: [Atomic Clocks](https://en.wikipedia.org/wiki/Atomic_clock) + Going to Sleep
+
+When Google built **Spanner** (their global database), they solved the New York → phone call → Tokyo problem with one of the coolest engineering tricks ever built.
+
+**Step 1: Crush the clock gap with hardware.**
+Google put GPS antennas on data center roofs and rubidium atomic clocks in special "Time Master" racks. The thousands of normal servers in the building still use cheap quartz crystals (which still drift when hot!), so they sync with the local Time Masters every 30 seconds.
+
+That shrinks clock uncertainty across the entire planet from `±150ms+` down to **`±1-7ms`**.
+
+**Step 2: Stop lying and return an error bar.**
+Instead of pretending to know the exact time, Google's `TrueTime` API returns an honest window:
+
+`[earliest: 100ms, latest: 107ms]`
+
+Translation: _"I don't know the exact time, but I guarantee real time is somewhere inside this 7ms window."_
+
+**Step 3: Literally go to sleep ("Commit Wait").**
+When you pay your bill in New York, Spanner stamps your payment at the top edge (`107ms`), and then **pauses for ~7ms** until it knows real-world time is guaranteed to be past `107ms`. Only _then_ does it reply _"Payment succeeded!"_
+
+By the time you call your friend in Tokyo, even Tokyo's slightly-slow clock is physically guaranteed to be past `107ms`. New York never has to ask Tokyo what time it thinks it is. Real-world time acts as an invisible middleman.
+
+The punchline: **better clocks = smaller error bar = shorter sleep = faster global database.**
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/07-google-spanner-truetime.png"
+  alt="Diagram of Google Spanner's TrueTime architecture combining GPS receivers, atomic clocks, uncertainty intervals, and commit wait"
+  width="3312"
+  height="3688"
+/>
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/08-truetime-sawtooth.png"
+  alt="Sawtooth graph showing how TrueTime uncertainty grows between 30-second syncs as local quartz clocks drift and drops back down after syncing with Time Masters"
+  width="3312"
+  height="3004"
+/>
+
+---
+
+## 6. How Mere Mortals Do It Without Atomic Clocks
+
+Most companies don't have Google's budget for rubidium atomic clocks. Open-source databases like **[CockroachDB](https://github.com/cockroachdb/cockroach#what-is-cockroachdb)** have to run on ordinary cloud VMs where NTP clocks can be off by `250-500ms`.
+
+Waiting 500ms on every write would feel terrible. So CockroachDB does two clever things:
+
+1. **Hybrid Logical Clocks (HLC):** Duct-tape a wall clock and a Lamport counter together into `(physical_time, counter)`. If a slow server gets a message from a fast server, it borrows the fast timestamp and bumps the tiny counter until its own clock catches up.
+2. **Flip Spanner upside down:** Writes **don't sleep at all**. Instead, if a read bumps into a suspiciously fresh row inside the uncertainty window, the **read retries**.
+
+_(Bonus safety rule: if a CockroachDB server's clock ever drifts past its safety limit, usually 500ms, the server intentionally crashes itself rather than risk corrupt data.)_
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/09-cockroachdb-hlc.png"
+  alt="Diagram comparing CockroachDB's Hybrid Logical Clocks and read-restart uncertainty window against Google Spanner's commit wait"
+  width="3312"
+  height="3660"
+/>
+
+---
+
+## 7. "Wait, Why Did I Never Have to Think About This in Postgres?"
+
+If you use Postgres, SQLite, SQL Server, or standard MongoDB, you've probably only ever slapped `created_at` and `updated_at` on tables and called it a day.
+
+Why did that work? Because **one single Primary server** handles all your writes. One machine, one clock, one order.
+
+**Still, 4 sneaky time traps bite everyday app devs all the time:**
+
+- **Trap 1: Setting `updated_at = new Date()` in app code.** If you run 3 API containers behind a load balancer, their clocks differ slightly. A newer request can write an older timestamp. **Fix:** Let Postgres set `NOW()`, or use sequence IDs / version numbers.
+- **Trap 2: Paginating or syncing with `WHERE created_at > last_seen`.** Two rows in the same millisecond (or a tiny NTP jump backwards) will silently skip rows forever. **Fix:** Cursor on `(created_at, id)`.
+- **Trap 3: Measuring latency or timeouts with `Date.now()` / `time.time()`.** Wall clocks can jump backwards. **Fix:** Use a monotonic clock (`performance.now()`, `time.monotonic()`, Go's `time.Since()`).
+- **Trap 4: Redis locks + Zombie Servers.**
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/10-postgres-4-traps-cheat-sheet.png"
+  alt="Cheat sheet of four everyday time traps in web applications and Postgres, along with the safe fix for each"
+  width="3312"
+  height="3756"
+/>
+
+That last one is brutal, and it happens even if your clocks are 100% perfect.
+
+Imagine Worker 1 grabs a 10-second lock in Redis, then freezes for 15 seconds (a Garbage Collection pause or VM hiccup). From Worker 1's point of view, **zero time passed**.
+
+While it's frozen, the 10-second lock expires. Worker 2 grabs the lock and writes fresh data to the database. Then Worker 1 wakes up from the dead like a zombie and **overwrites Worker 2's data**.
+
+**The clean fix (Fencing Tokens):** Every time the lock service hands out a lock, it gives an ever-increasing number (`33`, then `34`). Storage remembers the highest token it saw (`34`) and rejects Zombie Worker 1's stale write (`33 < 34`).
+
+In everyday Postgres, you don't even need a lock server for this. Just use a `version` column:
+
+```sql
+UPDATE orders SET status = 'paid', version = version + 1
+WHERE id = 123 AND version = 5;
+```
+
+If 0 rows updated, someone else beat you while you were paused.
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/11-zombie-server-fencing-tokens.png"
+  alt="Timeline showing a paused worker waking up after its Redis lock expires and how monotonically increasing fencing tokens prevent it from corrupting storage"
+  width="3312"
+  height="3916"
+/>
+
+---
+
+## 8. Full Circle: How Google Cheats Leap Seconds
+
+Earth's spin isn't a perfect clock. Tides, earthquakes, and melting ice make our planet randomly slow down. Every few years, scientists add a **Leap Second** (a 61-second minute):
+
+`23:59:58 → 23:59:59 → 23:59:60 → 00:00:00`
+
+Problem: Unix time assumes every day has **exactly 86,400 seconds**. Normal servers panic and just play `23:59:59` twice, stepping time **backwards by 1 full second**.
+
+In 2012, that 1-second glitch crashed Reddit, LinkedIn, Mozilla, and grounded 400+ Qantas flights. In 2016, it caused the Cloudflare crash we started with.
+
+**Google's cheeky solution ("Leap Smearing"):**
+Just lie about how long a second is!
+
+Instead of dropping a 1-second cliff at midnight, Google quietly stretches every second by **+11.6 microseconds (+0.00116%)** across 24 hours.
+
+`86,400 slightly-longer seconds × 11.6 µs = 1 full second absorbed.`
+
+Zero backward jumps. Zero crashes. Software never even notices.
+
+_(Just never mix Google's smeared time server with normal NTP on the same servers. Right before midnight, they intentionally disagree by 500ms!)_
+
+**The plot-twist ending:**
+In 2022, global timekeepers finally voted to **abolish leap seconds by 2035**.
+
+With one tiny nightmare left: Earth has weirdly been spinning slightly _faster_ lately, which almost threatened the world's first-ever **negative leap second** (skipping `23:59:59` entirely), something almost no software on Earth has ever been tested for.
+
+<BlogImage
+  src="/images/blog/time-is-a-lie/12-leap-seconds-smearing.png"
+  alt="Diagram comparing the backward 1-second jump of standard leap seconds against Google's 24-hour leap smearing technique"
+  width="3312"
+  height="3656"
+/>
+
+---
+
+Next time you write `new Date()`, remember: there's a warming quartz crystal, a hidden stopwatch, and maybe a rubidium atomic clock somewhere trying very hard not to lie to you.

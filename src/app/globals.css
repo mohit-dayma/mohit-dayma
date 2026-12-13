@@ -29,7 +29,7 @@
   font-weight: 600;
   color: var(--color-foreground);
   text-decoration-line: underline;
-  text-decoration-color: var(--color-line-subtle);
+  text-decoration-color: var(--color-faint);
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
   transition: text-decoration-color 200ms ease;

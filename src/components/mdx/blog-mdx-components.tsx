@@ -1,4 +1,5 @@
 import type { MDXComponents } from 'mdx/types';
+import { BlogImage } from './blog-image';
 import { Callout } from './callout';
 import {
   EventLoopComplexDemo,
@@ -26,8 +27,27 @@ export const blogMdxComponents: MDXComponents = {
     <p className="text-base leading-relaxed text-muted md:text-lg" {...props} />
   ),
   ul: (props) => <ul className="list-disc space-y-2 pl-6" {...props} />,
+  ol: (props) => <ol className="list-decimal space-y-2 pl-6" {...props} />,
   li: (props) => <li className="text-muted" {...props} />,
-  a: (props) => <a className="link" {...props} />,
+  strong: (props) => (
+    <strong className="font-semibold text-foreground" {...props} />
+  ),
+  hr: (props) => <hr className="my-8 border-line-subtle" {...props} />,
+  a: ({ href, children, ...props }) => {
+    const isExternal = Boolean(href?.startsWith('http'));
+
+    return (
+      <a
+        href={href}
+        target={isExternal ? '_blank' : undefined}
+        rel={isExternal ? 'noopener noreferrer' : undefined}
+        className="font-medium text-sky-400 underline decoration-sky-400/50 decoration-[1.5px] underline-offset-4 transition-colors hover:text-sky-300 hover:decoration-sky-300 focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+        {...props}
+      >
+        {children}
+      </a>
+    );
+  },
   blockquote: (props) => (
     <blockquote
       className="my-6 border-l-2 border-line pl-4 italic text-muted"
@@ -54,6 +74,7 @@ export const blogMdxComponents: MDXComponents = {
       />
     );
   },
+  BlogImage,
   Callout,
   EventLoopSimpleDemo,
   EventLoopComplexDemo,
