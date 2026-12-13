@@ -55,8 +55,8 @@ export async function generateMetadata({
     ...(post.coverImage && {
       image: {
         url: post.coverImage,
-        width: 1672,
-        height: 941,
+        width: post.coverWidth ?? 1672,
+        height: post.coverHeight ?? 941,
         alt: post.coverAlt ?? post.title,
       },
     }),
@@ -152,8 +152,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <Image
               src={post.coverImage}
               alt={post.coverAlt ?? ''}
-              width={1672}
-              height={941}
+              width={post.coverWidth ?? 1672}
+              height={post.coverHeight ?? 941}
               sizes="(max-width: 768px) 100vw, 768px"
               className="h-auto w-full"
               priority

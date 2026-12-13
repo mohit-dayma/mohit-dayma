@@ -13,6 +13,8 @@ export interface BlogPost {
   readTime: string;
   coverImage?: string;
   coverAlt?: string;
+  coverWidth?: number;
+  coverHeight?: number;
   tags: string[];
   content: string;
 }
@@ -25,6 +27,8 @@ interface Frontmatter {
   readTime?: string;
   coverImage?: string;
   coverAlt?: string;
+  coverWidth?: number;
+  coverHeight?: number;
   tags?: string[] | string;
 }
 
@@ -84,6 +88,14 @@ const getPostFromFile = (fileName: string): BlogPost | null => {
     readTime: frontmatter.readTime || '5 min read',
     coverImage: frontmatter.coverImage || undefined,
     coverAlt: frontmatter.coverAlt || undefined,
+    coverWidth:
+      typeof frontmatter.coverWidth === 'number'
+        ? frontmatter.coverWidth
+        : undefined,
+    coverHeight:
+      typeof frontmatter.coverHeight === 'number'
+        ? frontmatter.coverHeight
+        : undefined,
     tags: normalizeTags(frontmatter.tags),
     content: content.trim(),
   };
