@@ -6,6 +6,11 @@ import {
   EventLoopSimpleDemo,
   EventLoopTimeoutDemo,
 } from './event-loop-simulator';
+import { AddressSplitter } from './memory/address-splitter';
+import { CacheSimulator } from './memory/cache-simulator';
+import { DramRowBuffer } from './memory/dram-row-buffer';
+import { LatencyLadder } from './memory/latency-ladder';
+import { DeepDive } from './shared/deep-dive';
 import { CircleOfTrust } from './wtf/circle-of-trust';
 import { ColdStartQueue } from './wtf/cold-start-queue';
 import { FacetGame } from './wtf/facet-game';
@@ -85,4 +90,9 @@ export const blogMdxComponents: MDXComponents = {
   GraphExplorer,
   MemoryDecision,
   SalsaDemo,
+  DeepDive,
+  LatencyLadder,
+  DramRowBuffer,
+  AddressSplitter,
+  CacheSimulator,
 };
