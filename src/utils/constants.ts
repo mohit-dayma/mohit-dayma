@@ -1,26 +1,11 @@
-export const portfolioProjects = [
-  {
-    title: 'Bugbook - an 𝕏 clone',
-    year: '2023',
-    link: 'https://bugbook-62ez.vercel.app/',
-    description:
-      'A Twitter/X-style social app with timeline feeds built on Next.js, Prisma and React Query.',
-  },
-  {
-    title: 'Netflix with GPT search',
-    year: '2023',
-    link: 'https://nettflixgpt.netlify.app',
-    description:
-      'Netflix clone with GPT-assisted search layered over live TMDB catalog data.',
-  },
-  {
-    title: 'Youtube Clone',
-    year: '2024',
-    link: 'https://advancedyoutube.netlify.app',
-    description:
-      'YouTube UI clone featuring debounced search, suggestions and nested comment threads.',
-  },
-];
+export interface PortfolioProject {
+  title: string;
+  year: string;
+  link: string;
+  description: string;
+}
+
+export const portfolioProjects: PortfolioProject[] = [];
 
 export const stack = [
   'TypeScript',

@@ -188,41 +188,43 @@ export default function Home() {
               </div>
             </section>
           )}
-          <section id="projects" className="mt-12 scroll-mt-20">
-            <h2 className="font-mono text-xs uppercase tracking-widest text-faint">
-              Projects
-            </h2>
-            <div className="mt-2 divide-y divide-line-subtle">
-              {portfolioProjects.map((project) => (
-                <a
-                  key={project.title}
-                  href={project.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group -mx-3 flex items-center justify-between gap-4 rounded-md px-3 py-4 transition-colors hover:bg-surface-hover"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-base font-medium text-foreground transition-colors group-hover:text-white md:text-lg">
-                      {project.title}
+          {portfolioProjects.length > 0 && (
+            <section id="projects" className="mt-12 scroll-mt-20">
+              <h2 className="font-mono text-xs uppercase tracking-widest text-faint">
+                Projects
+              </h2>
+              <div className="mt-2 divide-y divide-line-subtle">
+                {portfolioProjects.map((project) => (
+                  <a
+                    key={project.title}
+                    href={project.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group -mx-3 flex items-center justify-between gap-4 rounded-md px-3 py-4 transition-colors hover:bg-surface-hover"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-base font-medium text-foreground transition-colors group-hover:text-white md:text-lg">
+                        {project.title}
+                      </span>
+                      <span className="mt-0.5 block truncate text-sm text-muted">
+                        {project.description}
+                      </span>
                     </span>
-                    <span className="mt-0.5 block truncate text-sm text-muted">
-                      {project.description}
+                    <span className="flex shrink-0 items-center gap-3">
+                      <span className="font-mono text-xs text-faint">
+                        {project.year}
+                      </span>
+                      <ArrowUpRight
+                        className="size-4 text-faint transition-colors group-hover:text-foreground"
+                        aria-hidden="true"
+                        focusable="false"
+                      />
                     </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-3">
-                    <span className="font-mono text-xs text-faint">
-                      {project.year}
-                    </span>
-                    <ArrowUpRight
-                      className="size-4 text-faint transition-colors group-hover:text-foreground"
-                      aria-hidden="true"
-                      focusable="false"
-                    />
-                  </span>
-                </a>
-              ))}
-            </div>
-          </section>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </main>
     </>

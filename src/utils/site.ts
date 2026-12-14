@@ -7,7 +7,7 @@ export const siteConfig = {
   jobTitle: 'Software Developer',
   title: 'Mohit Dayma - Software Developer (React, Next.js, Node.js)',
   description:
-    'Mohit Dayma is a software developer building web and mobile apps with React, Next.js, React Native and NestJS. Projects, interactive deep dives and notes.',
+    'Mohit Dayma is a software developer building web and mobile apps with React, Next.js, React Native and NestJS. Interactive deep dives and notes.',
   blogDescription:
     'Interactive deep dives on JavaScript internals, system design and frontend engineering by Mohit Dayma.',
   twitterHandle: '@mohitt_dayma',
