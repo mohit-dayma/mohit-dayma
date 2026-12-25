@@ -35,6 +35,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     siteName: siteConfig.name,
+    description: siteConfig.ogDescription,
     locale: siteConfig.locale,
     type: 'website',
     images: [
@@ -49,6 +50,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
+    description: siteConfig.ogDescription,
     creator: siteConfig.twitterHandle,
     images: [siteConfig.ogImage],
   },

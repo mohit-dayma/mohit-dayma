@@ -9,6 +9,7 @@ import { absoluteUrl, buildPageMetadata, siteConfig } from '@/utils/site';
 export const metadata: Metadata = buildPageMetadata({
   title: 'Blog',
   description: siteConfig.blogDescription,
+  ogDescription: siteConfig.blogOgDescription,
   path: '/blog',
 });
 

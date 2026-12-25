@@ -16,6 +16,7 @@ import {
 export const metadata: Metadata = buildPageMetadata({
   title: siteConfig.title,
   description: siteConfig.description,
+  ogDescription: siteConfig.ogDescription,
   path: '/',
   absoluteTitle: true,
 });

@@ -8,8 +8,12 @@ export const siteConfig = {
   title: 'Mohit Dayma - Software Developer',
   description:
     'Mohit Dayma is a software developer building web and mobile apps across the full stack, with interactive deep dives on system design and engineering.',
+  ogDescription:
+    'Software developer building web and mobile apps across the full stack, with interactive engineering deep dives.',
   blogDescription:
     'Interactive deep dives on JavaScript internals, distributed systems, system design, and frontend engineering written by Mohit Dayma.',
+  blogOgDescription:
+    'Interactive deep dives on JavaScript internals, distributed systems, and frontend engineering by Mohit Dayma.',
   twitterHandle: '@mohitt_dayma',
   ogImage: '/og',
   rssPath: '/rss.xml',
@@ -23,6 +27,7 @@ export const socialProfiles = footerLinks.map((link) => link.href);
 interface PageMetadataInput {
   title: string;
   description: string;
+  ogDescription?: string;
   path: string;
   image?: { url: string; alt: string; width?: number; height?: number };
   type?: 'website' | 'article';
@@ -41,6 +46,7 @@ interface PageMetadataInput {
 export const buildPageMetadata = ({
   title,
   description,
+  ogDescription,
   path,
   image,
   type = 'website',
@@ -49,6 +55,7 @@ export const buildPageMetadata = ({
   tags,
   absoluteTitle = false,
 }: PageMetadataInput): Metadata => {
+  const socialDescription = ogDescription ?? description;
   const ogImage = image ?? {
     url: siteConfig.ogImage,
     width: 1200,
@@ -70,7 +77,7 @@ export const buildPageMetadata = ({
     },
     openGraph: {
       title,
-      description,
+      description: socialDescription,
       url: path,
       siteName: siteConfig.name,
       locale: siteConfig.locale,
@@ -86,7 +93,7 @@ export const buildPageMetadata = ({
     twitter: {
       card: 'summary_large_image',
       title,
-      description,
+      description: socialDescription,
       creator: siteConfig.twitterHandle,
       images: [ogImage],
     },
