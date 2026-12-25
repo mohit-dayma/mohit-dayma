@@ -7,9 +7,9 @@ export const siteConfig = {
   jobTitle: 'Software Developer',
   title: 'Mohit Dayma - Software Developer',
   description:
-    'Mohit Dayma is a software developer building web and mobile apps.',
+    'Mohit Dayma is a software developer building web and mobile apps across the full stack, with interactive deep dives on system design and engineering.',
   blogDescription:
-    'Interactive deep dives on JavaScript internals, system design and frontend engineering by Mohit Dayma.',
+    'Interactive deep dives on JavaScript internals, distributed systems, system design, and frontend engineering written by Mohit Dayma.',
   twitterHandle: '@mohitt_dayma',
   ogImage: '/og',
   rssPath: '/rss.xml',
@@ -54,6 +54,7 @@ export const buildPageMetadata = ({
     width: 1200,
     height: 630,
     alt: siteConfig.title,
+    type: 'image/png',
   };
 
   return {

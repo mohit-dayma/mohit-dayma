@@ -13,21 +13,77 @@ export function GET() {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        padding: '80px',
-        background: '#0a0a0a',
-        color: '#fafafa',
+        padding: '76px 84px',
+        background:
+          'radial-gradient(circle at 85% 15%, #1a1a1a 0%, #0a0a0a 55%, #050505 100%)',
+        color: '#ededed',
         fontFamily: 'sans-serif',
       }}
     >
-      <div style={{ fontSize: 28, color: '#a1a1aa', letterSpacing: 4 }}>
-        {siteConfig.url.replace('https://', '').toUpperCase()}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          fontSize: 28,
+          color: '#a1a1a1',
+          letterSpacing: 0.5,
+        }}
+      >
+        {siteConfig.url.replace('https://', '')}
       </div>
+
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ fontSize: 96, fontWeight: 700, letterSpacing: -2 }}>
+        <div
+          style={{
+            fontSize: 92,
+            fontWeight: 700,
+            letterSpacing: -2.5,
+            lineHeight: 1.05,
+            color: '#ededed',
+          }}
+        >
           {siteConfig.name}
         </div>
-        <div style={{ fontSize: 40, color: '#a1a1aa', marginTop: 16 }}>
-          {`${siteConfig.jobTitle} · React · Next.js · Node.js`}
+        <div
+          style={{
+            fontSize: 36,
+            color: '#a1a1a1',
+            marginTop: 20,
+            lineHeight: 1.35,
+          }}
+        >
+          {`${siteConfig.jobTitle} building web and mobile apps.`}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            background: '#ededed',
+            color: '#0a0a0a',
+            padding: '16px 30px',
+            borderRadius: 9999,
+            fontSize: 24,
+            fontWeight: 600,
+          }}
+        >
+          <span>Explore portfolio &amp; blog</span>
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#0a0a0a"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
         </div>
       </div>
     </div>,
